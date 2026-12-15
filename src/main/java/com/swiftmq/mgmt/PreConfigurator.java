@@ -123,6 +123,13 @@ public class PreConfigurator {
         }
     }
 
+    // An unnamed change element without op (or with "clear") that is missing in the config is an
+    // entity list whose child changes need the list to exist, so it has to be created first
+    private boolean isEntityList(Element changeEle) throws Exception {
+        String op = getOp(changeEle);
+        return changeEle.attribute("name") == null && (op == null || op.equals("clear"));
+    }
+
     private void processElement(Element changeEle, Element configEle, boolean isParent) throws Exception {
         if (!isParent)
             processAttributes(changeEle, configEle);
@@ -168,6 +175,8 @@ public class PreConfigurator {
                 Element configChild = findElement(changeChild, configEle);
                 if (configChild != null)
                     processElement(changeChild, configChild, false);
+                else if (isEntityList(changeChild))
+                    processElement(changeChild, configEle.addElement(changeChild.getName()), false);
                 else
                     processElement(changeChild, configEle, true);
             }
